@@ -424,11 +424,27 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');
-    if (fs.existsSync(distDir)) {
-      app.use(express.static(distDir));
-      app.use((_req, res) => {
-        res.sendFile(path.join(distDir, 'index.html'));
+    const indexHtml = path.join(distDir, 'index.html');
+    if (fs.existsSync(indexHtml)) {
+      app.use(
+        express.static(distDir, {
+          setHeaders: (res, filePath) => {
+            if (filePath.endsWith(`${path.sep}index.html`)) {
+              res.setHeader('Cache-Control', 'no-store');
+            }
+          },
+        }),
+      );
+      app.use((req, res) => {
+        if (/\.[a-z0-9]+$/i.test(req.path)) {
+          res.status(404).end();
+          return;
+        }
+        res.setHeader('Cache-Control', 'no-store');
+        res.sendFile(indexHtml);
       });
+    } else {
+      console.error(`[PROJECT ECLIPSE] Missing build output at ${indexHtml}. Run "npm run build" before starting in production.`);
     }
   }
 
