@@ -1,0 +1,107 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net — default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid is string;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidClass(c) {
+      return c in ['eclipse_knight', 'shadow_blade', 'blood_alchemist', 'runic_warden'];
+    }
+
+    function isValidPlayerSave(data, userId) {
+      return data.keys().hasAll(['ownerId', 'version', 'regionId', 'level', 'gold', 'playerClass', 'hp', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'displayName', 'version', 'regionId', 'dungeonId',
+          'playerX', 'playerY', 'day', 'minuteOfDay', 'level', 'xp', 'gold',
+          'statPoints', 'skillPoints', 'playerClass', 'baseStats',
+          'hp', 'mp', 'stamina', 'inventory', 'storage', 'equipment',
+          'unlockedRegions', 'visitedRegions', 'clearedDungeons',
+          'openedChests', 'activatedSwitches', 'discoveredRelics',
+          'discoveredMonsters', 'npcAffinity', 'talkedNpcs', 'quests',
+          'trackedQuestId', 'unlockedSkills', 'achievements', 'counters',
+          'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 40))
+        && data.version is int && data.version == 1
+        && data.regionId is string && data.regionId.size() <= 32
+        && (!('dungeonId' in data) || data.dungeonId == null || (data.dungeonId is string && data.dungeonId.size() <= 64))
+        && (!('playerX' in data) || data.playerX is number)
+        && (!('playerY' in data) || data.playerY is number)
+        && (!('day' in data) || (data.day is number && data.day >= 1))
+        && (!('minuteOfDay' in data) || data.minuteOfDay is number)
+        && data.level is number && data.level >= 1 && data.level <= 999
+        && (!('xp' in data) || (data.xp is number && data.xp >= 0))
+        && data.gold is number && data.gold >= 0 && data.gold <= 100000000
+        && (!('statPoints' in data) || (data.statPoints is number && data.statPoints >= 0))
+        && (!('skillPoints' in data) || (data.skillPoints is number && data.skillPoints >= 0))
+        && data.playerClass is string && isValidClass(data.playerClass)
+        && data.hp is number && data.hp >= 0
+        && (!('mp' in data) || (data.mp is number && data.mp >= 0))
+        && (!('stamina' in data) || (data.stamina is number && data.stamina >= 0))
+        && (!('inventory' in data) || (data.inventory is list && data.inventory.size() <= 200))
+        && (!('storage' in data) || (data.storage is list && data.storage.size() <= 200))
+        && (!('unlockedRegions' in data) || (data.unlockedRegions is list && data.unlockedRegions.size() <= 20))
+        && (!('visitedRegions' in data) || (data.visitedRegions is list && data.visitedRegions.size() <= 20))
+        && (!('clearedDungeons' in data) || (data.clearedDungeons is list && data.clearedDungeons.size() <= 50))
+        && (!('openedChests' in data) || (data.openedChests is list && data.openedChests.size() <= 1000))
+        && (!('activatedSwitches' in data) || (data.activatedSwitches is list && data.activatedSwitches.size() <= 200))
+        && (!('discoveredRelics' in data) || (data.discoveredRelics is list && data.discoveredRelics.size() <= 100))
+        && (!('discoveredMonsters' in data) || (data.discoveredMonsters is list && data.discoveredMonsters.size() <= 200))
+        && (!('talkedNpcs' in data) || (data.talkedNpcs is list && data.talkedNpcs.size() <= 100))
+        && (!('achievements' in data) || (data.achievements is list && data.achievements.size() <= 100))
+        && (!('trackedQuestId' in data) || data.trackedQuestId == null || (data.trackedQuestId is string && data.trackedQuestId.size() <= 64))
+        && data.updatedAt == request.time;
+    }
+
+    match /users/{userId}/saves/{saveId} {
+      allow get: if isSignedIn() && isValidId(userId) && isValidId(saveId) && isOwner(userId);
+      allow list: if isSignedIn() && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(userId) && isValidId(saveId)
+        && isOwner(userId)
+        && isValidPlayerSave(incoming(), userId);
+      allow update: if isVerified() && isValidId(userId) && isValidId(saveId)
+        && isOwner(userId)
+        && isValidPlayerSave(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'regionId', 'dungeonId',
+          'playerX', 'playerY', 'day', 'minuteOfDay', 'level', 'xp', 'gold',
+          'statPoints', 'skillPoints', 'playerClass', 'baseStats',
+          'hp', 'mp', 'stamina', 'inventory', 'storage', 'equipment',
+          'unlockedRegions', 'visitedRegions', 'clearedDungeons',
+          'openedChests', 'activatedSwitches', 'discoveredRelics',
+          'discoveredMonsters', 'npcAffinity', 'talkedNpcs', 'quests',
+          'trackedQuestId', 'unlockedSkills', 'achievements', 'counters',
+          'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(userId) && isValidId(saveId) && isOwner(userId);
+    }
+  }
+}

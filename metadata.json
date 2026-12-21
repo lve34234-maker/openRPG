@@ -1,0 +1,6 @@
+{
+  "name": "PROJECT ECLIPSE — The Nameless",
+  "description": "HD pixel art dark fantasy action RPG character sprite system, 25 eight-directional animations, playable combat arena, and sprite sheet inspector.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

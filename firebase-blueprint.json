@@ -1,0 +1,40 @@
+{
+  "entities": {
+    "PlayerSave": {
+      "title": "PlayerSave",
+      "description": "Private RPG progress save owned by an authenticated player (stored natively as Firestore fields/maps).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 40 },
+        "version": { "type": "number" },
+        "regionId": { "type": "string", "maxLength": 32 },
+        "dungeonId": { "type": "string", "maxLength": 64 },
+        "playerX": { "type": "number" },
+        "playerY": { "type": "number" },
+        "day": { "type": "number" },
+        "minuteOfDay": { "type": "number" },
+        "level": { "type": "number" },
+        "xp": { "type": "number" },
+        "gold": { "type": "number" },
+        "statPoints": { "type": "number" },
+        "skillPoints": { "type": "number" },
+        "playerClass": {
+          "type": "string",
+          "enum": ["eclipse_knight", "shadow_blade", "blood_alchemist", "runic_warden"]
+        },
+        "hp": { "type": "number" },
+        "mp": { "type": "number" },
+        "stamina": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "version", "regionId", "level", "gold", "playerClass", "hp", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/saves/{saveId}": {
+      "schema": { "$ref": "#/entities/PlayerSave" },
+      "description": "Private cloud save documents strictly readable and writable by the owning authenticated user."
+    }
+  }
+}
