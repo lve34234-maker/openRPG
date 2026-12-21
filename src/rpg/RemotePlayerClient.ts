@@ -132,8 +132,14 @@ export class RemotePlayerClient {
 
   connect(): void {
     if (this.disposed || this.ws) return;
+    const configuredUrl = (import.meta.env.VITE_WS_URL as string | undefined)?.trim();
+    if (!configuredUrl && /\.github\.io$/i.test(window.location.hostname)) {
+      this.connected = false;
+      this.onConnectionChange?.(false);
+      return;
+    }
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const url = `${proto}//${window.location.host}/ws`;
+    const url = configuredUrl || `${proto}//${window.location.host}/ws`;
 
     let ws: WebSocket;
     try {

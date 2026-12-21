@@ -153,7 +153,7 @@ export interface AnimationDef {
   sheetUrl: string;
 }
 
-const BASE_PATH = '/assets/characters/nameless';
+const BASE_PATH = `${(import.meta.env.BASE_URL || './').replace(/\/?$/, '/')}assets/characters/nameless`;
 
 export const ANIMATION_DEFS: Record<AnimState, AnimationDef> = {
   [AnimState.IDLE]: {
